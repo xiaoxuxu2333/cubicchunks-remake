@@ -47,7 +47,6 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeResolver;
@@ -87,8 +86,8 @@ public class CubeMap {
     private final ExecutorService generatorPool;
     private final CubeRegionStorage storage;
     private final CubeWriteQueue writeQueue;
-    private final CubicColumnCache columnCache = new CubicColumnCache();
     private final CubicTicketStorage playerTickets = new CubicTicketStorage();
+    private volatile Holder<Biome>[] cachedUndergroundBiomeHolders;
     private final int playerTrackingDistance;
     private int trackedCubesSent;
     private int trackedCubesDropped;
@@ -587,60 +586,45 @@ public class CubeMap {
             }
         }
 
-        // Terrain: reuse the vanilla column generator inside the build range and
-        // extend deterministically below/above it (deepslate/stone below, air above).
-        // Surface strata (grass/dirt/sand) are derived from the topmost solid block
-        // of each column so the result looks natural even beyond the vanilla range.
+        // Terrain: sample the whole 32x32 footprint in a single NoiseChunk pass (cached per horizontal
+        // column across vertical cubes) instead of 1024 per-column getBaseColumn calls per cube.
+        // Below minY (infinite sub-surface), deterministic 3D noise carves caves so the underground
+        // stays interesting well below the vanilla floor.
         int seaLevel = generator.getSeaLevel();
         BlockState grass = Blocks.GRASS_BLOCK.defaultBlockState();
         BlockState dirt = Blocks.DIRT.defaultBlockState();
         BlockState sand = Blocks.SAND.defaultBlockState();
+        BlockState air = Blocks.AIR.defaultBlockState();
         boolean fullyAbove = originY >= maxY;
         boolean fullyBelow = originY + LevelCube.SIZE <= minY;
         if (!fullyAbove) {
-            CubicColumnCache.ColumnData cachedColumn = null;
-            if (!fullyBelow) {
-                cachedColumn = this.columnCache.get(pos.getX(), pos.getZ());
-                if (cachedColumn == null) {
-                    int colCount = LevelCube.SIZE * LevelCube.SIZE;
-                    NoiseColumn[] cols = new NoiseColumn[colCount];
-                    int[] surfaces = new int[colCount];
-                    for (int cx = 0; cx < LevelCube.SIZE; cx++) {
-                        for (int cz = 0; cz < LevelCube.SIZE; cz++) {
-                            int idx = cx * LevelCube.SIZE + cz;
-                            NoiseColumn column = generator.getBaseColumn(originX + cx, originZ + cz, this.level, randomState);
-                            cols[idx] = column;
-                            surfaces[idx] = findSurface(column, minY, maxY);
-                        }
-                    }
-                    cachedColumn = new CubicColumnCache.ColumnData(cols, surfaces);
-                    this.columnCache.put(pos.getX(), pos.getZ(), cachedColumn);
-                }
-            }
+            CubicTerrainSampler.VanillaSlice vanillaSlice = fullyBelow ? null
+                    : CubicTerrainSampler.extract(generator, this.level, randomState, pos.getX(), pos.getY(), pos.getZ(), minY, maxY);
+            BlockState[] vanillaBlocks = vanillaSlice != null ? vanillaSlice.blocks : null;
+            int[] surfaceYs = vanillaSlice != null ? vanillaSlice.surfaceY : null;
+            int sliceMinY = vanillaSlice != null ? vanillaSlice.sliceMinY : 0;
+            int sliceH = vanillaSlice != null ? vanillaSlice.sliceMaxY - vanillaSlice.sliceMinY : 0;
+            long worldSeed = this.level.getSeed();
+            // Only build the cave-noise lattice table when this cube extends below minY.
+            CubicNoiseSampler.ValueNoise3Grid caveGrid = originY < minY
+                    ? new CubicNoiseSampler.ValueNoise3Grid(originX, originY, originZ, LevelCube.SIZE, LevelCube.SIZE, LevelCube.SIZE, 0.11D, worldSeed)
+                    : null;
             for (int x = 0; x < LevelCube.SIZE; x++) {
                 for (int z = 0; z < LevelCube.SIZE; z++) {
-                    NoiseColumn column = null;
-                    int surfaceY = Integer.MIN_VALUE;
-                    if (cachedColumn != null) {
-                        int idx = x * LevelCube.SIZE + z;
-                        column = cachedColumn.columns()[idx];
-                        surfaceY = cachedColumn.surfaceY()[idx];
-                    }
+                    int colIndex = x * LevelCube.SIZE + z;
+                    int surfaceY = surfaceYs != null ? surfaceYs[colIndex] : Integer.MIN_VALUE;
                     boolean underwater = surfaceY < seaLevel - 1;
+                    int colBase = colIndex * sliceH - sliceMinY;
                     for (int y = 0; y < LevelCube.SIZE; y++) {
                         int worldY = originY + y;
                         BlockState state;
                         if (worldY >= maxY) {
                             continue;
                         } else if (worldY < minY) {
-                            // Infinite sub-surface: deterministic 3D noise carves caves so the
-                            // underground stays interesting well below the vanilla floor.
-                            double cave = valueNoise3((originX + x) * 0.11D, worldY * 0.11D,
-                                    (originZ + z) * 0.11D, this.level.getSeed());
-                            state = cave > 0.70D ? Blocks.AIR.defaultBlockState()
-                                    : (worldY < 0 ? deepslate : defaultBlock);
+                            double cave = caveGrid.sampleLocal(x, y, z);
+                            state = cave > 0.70D ? air : (worldY < 0 ? deepslate : defaultBlock);
                         } else {
-                            state = column.getBlock(worldY);
+                            state = vanillaBlocks[colBase + worldY];
                         }
                         if (!state.isAir() && state.getFluidState().isEmpty()) {
                             int depth = surfaceY - worldY;
@@ -672,8 +656,12 @@ public class CubeMap {
         return cube;
     }
 
-    /** Resolves the four underground biome holders; missing ones stay {@code null} (skipped). */
+    /** Resolves the underground biome holders once per map; holders are immutable for a given registry access. */
     private Holder<Biome>[] undergroundBiomeHolders() {
+        Holder<Biome>[] cached = this.cachedUndergroundBiomeHolders;
+        if (cached != null) {
+            return cached;
+        }
         net.minecraft.core.Registry<Biome> registry = this.level.registryAccess().lookupOrThrow(Registries.BIOME);
         @SuppressWarnings("unchecked")
         Holder<Biome>[] holders = new Holder[CubicUndergroundBiomes.Type.values().length];
@@ -682,6 +670,7 @@ public class CubeMap {
         holders[CubicUndergroundBiomes.Type.LUSH_CAVES.ordinal()] = registry.get(Biomes.LUSH_CAVES).orElse(null);
         holders[CubicUndergroundBiomes.Type.SULFUR_CAVES.ordinal()] = registry.get(Biomes.SULFUR_CAVES).orElse(null);
         holders[CubicUndergroundBiomes.Type.CLASSIC_CAVES.ordinal()] = registry.get(Biomes.PLAINS).orElse(null);
+        this.cachedUndergroundBiomeHolders = holders;
         return holders;
     }
 
@@ -692,20 +681,23 @@ public class CubeMap {
         int originX = cpos.getX() * size;
         int originY = cpos.getY() * size;
         int originZ = cpos.getZ() * size;
-        for (int y = 0; y < size; y++) {
+        if (originY >= minY) {
+            // Only decorate below the vanilla build range; the band [minY, maxY) is
+            // generated natively by Minecraft and must not be overwritten here.
+            return;
+        }
+        int lastLocalY = Math.min(size, minY - originY);
+        CubicNoiseSampler.UndergroundSampler sampler =
+                new CubicNoiseSampler.UndergroundSampler(originX, originY, originZ, size, seed, oreDensity);
+        for (int y = 0; y < lastLocalY; y++) {
             int worldY = originY + y;
-            if (worldY >= minY) {
-                // Only decorate below the vanilla build range; the band [minY, maxY) is
-                // generated natively by Minecraft and must not be overwritten here.
-                continue;
-            }
             for (int x = 0; x < size; x++) {
                 for (int z = 0; z < size; z++) {
                     BlockState base = cube.getBlockState(x, y, z);
                     if (!(base.is(Blocks.DEEPSLATE) || base.is(Blocks.STONE))) {
                         continue;
                     }
-                    BlockState replaced = pickUnderground(worldY, originX + x, originZ + z, seed, oreDensity);
+                    BlockState replaced = sampler.pickLocal(x, y, z);
                     if (replaced != null) {
                         cube.setBlockState(x, y, z, replaced);
                     }
@@ -852,7 +844,7 @@ public class CubeMap {
         return lerp(y0v, y1v, sz);
     }
 
-    private static double hash3(int x, int y, int z, long seed) {
+    static double hash3(int x, int y, int z, long seed) {
         long h = seed ^ 0x9E3779B97F4A7C15L;
         h = h * 0xBF58476D1CE4E5B9L + (x & 0xFFFFFFFFL);
         h = h * 0x94D049BB133111EBL + (y & 0xFFFFFFFFL);
@@ -940,31 +932,25 @@ public class CubeMap {
         }
     }
 
-    private static int findSurface(NoiseColumn column, int minY, int maxY) {
-        for (int y = maxY - 1; y >= minY; y--) {
-            BlockState state = column.getBlock(y);
-            if (!state.isAir() && state.getFluidState().isEmpty()) {
-                return y;
-            }
-        }
-        return Integer.MIN_VALUE;
-    }
-
     private void generateSpawnCubes() {
         CloPos center = CloPos.cube(0, 2, 0); // block Y 64 with 32³ cubes
-        int generated = 0;
+        int scheduled = 0;
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 CloPos pos = CloPos.cube(center.getX() + dx, center.getY(), center.getZ() + dz);
-                CubeHolder holder = this.getOrCreateHolder(pos.asLong());
-                this.updateCubeScheduling(pos.asLong(), 0, holder, MAX_LEVEL);
-                this.getOrGenerateCube(pos);
-                holder.getOrScheduleFuture(CubeStatus.FULL, this);
-                generated++;
+                long key = pos.asLong();
+                CubeHolder holder = this.getOrCreateHolder(key);
+                this.updateCubeScheduling(key, 0, holder, MAX_LEVEL);
+                if (!this.loadedCubes.containsKey(key) && !this.inFlight.containsKey(key)) {
+                    CompletableFuture<LevelCube> future = CompletableFuture.supplyAsync(
+                            () -> this.generateCube(pos, CubeStatus.FULL), this.generatorPool);
+                    this.inFlight.put(key, future);
+                    scheduled++;
+                }
             }
         }
-        LOGGER.info("CUBICCHUNKS_SMOKE generated {} spawn cubes around {} in level {}",
-                generated, center, this.level.dimension().identifier());
+        LOGGER.info("CUBICCHUNKS_SMOKE scheduled {} spawn cubes asynchronously around {} in level {}",
+                scheduled, center, this.level.dimension().identifier());
     }
 
     /**
