@@ -22,7 +22,8 @@
     "core.common.world.level.portal.MixinPortalShape",
     "core.common.world.entity.MixinEntity",
     "core.common.world.entity.MixinLivingEntity",
-    "core.common.world.phys.MixinBlockCollisions"
+    "core.common.world.phys.MixinBlockCollisions",
+    "core.compat.MixinInjectorBiomeSource"
   ],
   "injectors": {
     "defaultRequire": 1
