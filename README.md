@@ -44,6 +44,13 @@ CubicChunks Re:Make 将 Minecraft 传统的 16×256×16 竖直区块柱替换为
 
 ## 仓库结构
 
+- `modern-26.1/` —— Minecraft 26.1.2 / Java 25 实现（Fabric 构建版本 `26.1.x-2026.12.13`）。
+  - `modern-26.1/common` —— 加载器无关的核心模块（`cc_core`，独立 Gradle 工程）。
+  - `modern-26.1/game` —— 共享游戏逻辑（立方体区块、光照、结构）。
+  - `modern-26.1/game-client` —— 共享客户端逻辑（渲染、预测）。
+  - `modern-26.1/fabric` —— Fabric 26.1.2 模组构建工程（自带 `gradlew`）。
+- `modern-26.2/` —— Minecraft 26.2 / Java 25 实现（Fabric 构建版本 `26.2-2026.12.13`）。
+  - 子模块构成与 `modern-26.1/` 相同（`common`、`game`、`game-client`、`fabric`，不含 `forge`）。
 - `modern/` —— Minecraft 26.3 / Java 25 实现。
   - `modern/common` —— 加载器无关的核心模块（`cc_core`）。
   - `modern/game` —— 共享游戏逻辑（立方体区块、光照、结构）。
@@ -56,6 +63,8 @@ CubicChunks Re:Make 将 Minecraft 传统的 16×256×16 竖直区块柱替换为
   - `modern-26.4/game-client` —— 共享客户端逻辑（渲染、预测）。
   - `modern-26.4/forge` —— Forge 26.4 模组（`cubichunks_remake-26.4-2026.12.13.jar`）。
   - `modern-26.4/fabric` —— Fabric 26.4 模组（`cubichunks_remake-fabric-26.4-2026.12.13.jar`）。
+- `modern-26.4.1/` —— Minecraft 26.4.1 / Java 25 实现（Fabric 构建版本 `26.4.1-2026.12.13`）。
+  - 子模块构成与 `modern-26.1/` 相同（`common`、`game`、`game-client`、`fabric`，不含 `forge`）。
 - `OLDCODE/` —— 旧版 Minecraft 1.12.2 源码，仅为历史参考保留。
 
 ## 构建
@@ -75,6 +84,9 @@ cd modern-26.4/fabric && JAVA_HOME=/path/to/jdk-25 ./gradlew build
 
 > Windows 提示：上面是 bash 语法。在 PowerShell 中可以先设置 `$env:JAVA_HOME = '你的JDK25路径'`，
 > 进入对应目录后运行 `.\gradlew.bat build` 即可。
+>
+> 其余版本目录（`modern-26.1`、`modern-26.2`、`modern-26.4.1`）目前只包含 Fabric 工程，进入各自的
+> `<目录>/fabric` 后运行 `gradlew build`（Windows 为 `.\gradlew.bat build`）即可构建。
 
 输出 jar 文件：
 
