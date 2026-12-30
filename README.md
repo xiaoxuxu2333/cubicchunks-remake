@@ -1,70 +1,66 @@
 # CubicChunks Re:Make
 
-**Infinite vertical worlds for Minecraft 26.3 and 26.4 — on the vanilla renderer, no Sodium required.**
+**为 Minecraft 26.3 与 26.4 打造无限垂直世界 —— 基于原版渲染器，无需 Sodium。**
 
-CubicChunks Re:Make replaces Minecraft's 16×256×16 columns with true **16×16×16 cubes**, so you can
-dig, build and explore from `Y = -∞` to `Y = +∞`. Everything is built on top of the vanilla renderer
-and vanilla collisions, so it drops cleanly into a normal client — no Sodium fork, no extra rendering
-mod needed.
+CubicChunks Re:Make 将 Minecraft 传统的 16×256×16 竖直区块柱替换为真正的 **16×16×16 立方体区块（Cube）**，
+让你可以从 `Y = -∞` 到 `Y = +∞` 自由挖掘、建造和探索。一切都构建在原版渲染器与原版碰撞系统之上，
+因此可以直接装入普通客户端使用 —— 不需要 Sodium 分支，也不需要额外的渲染模组。
 
-> Author: **JavierC** · [www.javierc.online](https://www.javierc.online) · `franckey@javierc.online`
-> Support & donations: **[https://ko-fi.com/javiercplus](https://ko-fi.com/javiercplus)**
+> 作者：**JavierC** · [www.javierc.online](https://www.javierc.online) · `franckey@javierc.online`  
+> 支持与捐赠：**[https://ko-fi.com/javiercplus](https://ko-fi.com/javiercplus)**
 
 ---
 
-## Features
+## 特性
 
-- **Infinite vertical world.** Cubic 16×16×16 chunks generate vertically without end, both above and
-  deep below `Y = 0`. No world-height ceiling, no bedrock floor cutting exploration short.
-- **Deep ore veins.** Ores generate in 3D throughout the deep underground, not just the vanilla band.
-- **3D underground structures.** A deterministic, cube-local structure pass places the iconic
-  underground set — even far outside vanilla's build range:
-  - **Abandoned Mineshafts** — timbered galleries, rails, support fences, torches, cobwebs, loot
-    chests and the occasional cave-spider spawner.
-  - **Monster Rooms / Dungeons** — cobblestone chambers with configured spawners and loot chests.
-  - **Amethyst Geodes** — hollow basalt → calcite → amethyst shells with budding crystals.
-  - **Ancient Cities** — deep-dark halls of deepslate bricks and sculk, soul lanterns and
-    reinforced-deepslate monuments.
-  - **Strongholds** — stone-brick corridors, libraries and a full End-portal frame ring.
-  - **Ruined Portals** — netherrack platforms, obsidian/crying-obsidian arches and gold accents.
-  - **Trial Chambers** — tuff-brick halls with spawners, suspicious gravel and reward chests.
-  - **Underground Lakes** — lava pools at depth and water pockets at mid elevations.
-- **Real 3D lighting.** `CubicLight` propagates block light between cubes; caves are genuinely dark
-  and light up around torches, lava, soul lanterns and other emitters. Cubic sections store real
-  sky-light and block-light nibbles, so deep caverns are dark and high-altitude cubes are bright.
-- **3D collisions and raycasting.** `BlockCollisions` and `Level.clip` work across cube boundaries,
-  so movement, block breaking and long-distance selection behave like vanilla — in every direction.
-- **Vanilla renderer.** Mesh updates are pushed through the vanilla `SectionRenderDispatcher`. No
-  Sodium (or other rendering overhaul) is required or assumed.
-- **Compact paletted storage.** Cubes are saved in a compact, paletted binary format with a dirty
-  flag, keeping memory use modest (~600 MiB) at a steady 60 FPS.
+- **无限垂直世界。** 16×16×16 立方体区块在 `Y = 0` 以上和深处都能无限向上、向下生成。没有世界高度上限，
+  也没有基岩地板阻挡你的探索。
+- **深层矿脉。** 矿石以三维方式在整个深层地下生成，而不仅限于原版的高度区间。
+- **3D 地下结构。** 采用确定性的区块本地结构生成流程放置标志性地下结构 —— 即使在远离原版建筑高度
+  限制的区域也不例外：
+  - **废弃矿井（Abandoned Mineshafts）** —— 木支撑廊道、铁轨、护栏、火把、蜘蛛网、战利品箱子，偶尔还有洞穴蜘蛛刷怪笼。
+  - **怪物房间 / 地牢（Monster Rooms / Dungeons）** —— 圆石密室，内含已配置的刷怪笼和战利品箱子。
+  - **紫晶洞（Amethyst Geodes）** —— 玄武岩 → 方解石 → 紫水晶的三层外壳与内部空腔，并带有紫晶母岩。
+  - **远古城市（Ancient Cities）** —— 深暗之域风格的深板岩砖与幽匿方块大厅、灵魂灯笼以及强化深板岩纪念碑。
+  - **要塞（Strongholds）** —— 石砖走廊、图书馆以及完整的末地传送门框架环。
+  - **废弃传送门（Ruined Portals）** —— 下界岩平台、黑曜石/哭泣的黑曜石拱门与金块点缀。
+  - **试炼密室（Trial Chambers）** —— 凝灰岩砖大厅，内有刷怪笼、可疑的沙砾和奖励箱子。
+  - **地下湖泊（Underground Lakes）** —— 深层岩浆湖与中高海拔的水域空腔。
+- **真正的 3D 光照。** `CubicLight` 在立方体区块之间传播方块光照；洞穴是真正漆黑的，并会被火把、岩浆、
+  灵魂灯笼等光源照亮。立方体区块分段存储真实的天空光照与方块光照半字节（nibble）数据，因此深处洞穴漆黑，
+  高空区块明亮。
+- **3D 碰撞与射线检测。** `BlockCollisions` 和 `Level.clip` 可以跨立方体区块边界工作，因此在各个方向上的
+  移动、挖掘方块和远距离选取都与原版行为一致。
+- **原版渲染器。** 网格更新通过原版的 `SectionRenderDispatcher` 推送，不需要也不依赖 Sodium（或其他渲染 overhaul 模组）。
+- **紧凑的调色板存储。** 区块以紧凑的调色板二进制格式保存，并带有脏标记（dirty flag），在稳定 60 FPS 的同时
+  将内存占用控制在较低水平（约 600 MiB）。
 
-## Configuration
+## 配置
 
-Open the config screen (Mod Menu / Forge config) or edit the common config to:
+打开配置界面（Mod Menu / Forge 配置界面），或者直接编辑通用配置文件即可：
 
-- Toggle `generateUndergroundStructures`.
-- Tune `undergroundStructureFrequency` (0.0–4.0) to make exploration sparser or denser.
+- 开关 `generateUndergroundStructures`（是否生成地下结构）。
+- 调整 `undergroundStructureFrequency`（范围 0.0–4.0），让结构分布更稀疏或更密集。
 
-## Repository layout
+## 仓库结构
 
-- `modern/` — the Minecraft 26.3 / Java 25 implementation.
-  - `modern/common` — loader-agnostic core (`cc_core`).
-  - `modern/game` — shared game logic (cubes, lighting, structures).
-  - `modern/game-client` — shared client logic (rendering, prediction).
-  - `modern/forge` — Forge 26.3 mod (`cubichunks_remake-26.3-2026.12.13.jar`).
-  - `modern/fabric` — Fabric 26.3 mod (`cubichunks_remake-fabric-26.3-2026.12.13.jar`).
-- `modern-26.4/` — the Minecraft 26.4 / Java 25 implementation (same architecture as `modern/`).
-  - `modern-26.4/common` — loader-agnostic core (`cc_core`).
-  - `modern-26.4/game` — shared game logic (cubes, lighting, structures).
-  - `modern-26.4/game-client` — shared client logic (rendering, prediction).
-  - `modern-26.4/forge` — Forge 26.4 mod (`cubichunks_remake-26.4-2026.12.13.jar`).
-  - `modern-26.4/fabric` — Fabric 26.4 mod (`cubichunks_remake-fabric-26.4-2026.12.13.jar`).
-- `OLDCODE/` — the legacy Minecraft 1.12.2 sources, kept for historical reference only.
+- `modern/` —— Minecraft 26.3 / Java 25 实现。
+  - `modern/common` —— 加载器无关的核心模块（`cc_core`）。
+  - `modern/game` —— 共享游戏逻辑（立方体区块、光照、结构）。
+  - `modern/game-client` —— 共享客户端逻辑（渲染、预测）。
+  - `modern/forge` —— Forge 26.3 模组（`cubichunks_remake-26.3-2026.12.13.jar`）。
+  - `modern/fabric` —— Fabric 26.3 模组（`cubichunks_remake-fabric-26.3-2026.12.13.jar`）。
+- `modern-26.4/` —— Minecraft 26.4 / Java 25 实现（架构与 `modern/` 相同）。
+  - `modern-26.4/common` —— 加载器无关的核心模块（`cc_core`）。
+  - `modern-26.4/game` —— 共享游戏逻辑（立方体区块、光照、结构）。
+  - `modern-26.4/game-client` —— 共享客户端逻辑（渲染、预测）。
+  - `modern-26.4/forge` —— Forge 26.4 模组（`cubichunks_remake-26.4-2026.12.13.jar`）。
+  - `modern-26.4/fabric` —— Fabric 26.4 模组（`cubichunks_remake-fabric-26.4-2026.12.13.jar`）。
+- `OLDCODE/` —— 旧版 Minecraft 1.12.2 源码，仅为历史参考保留。
 
-## Building
+## 构建
 
-Requires **Java 25**.
+需要 **Java 25**。
 
 ```bash
 # Forge (Minecraft 26.3)
@@ -77,27 +73,28 @@ cd modern-26.4/forge && JAVA_HOME=/path/to/jdk-25 ./gradlew build
 cd modern-26.4/fabric && JAVA_HOME=/path/to/jdk-25 ./gradlew build
 ```
 
-Output jars:
+> Windows 提示：上面是 bash 语法。在 PowerShell 中可以先设置 `$env:JAVA_HOME = '你的JDK25路径'`，
+> 进入对应目录后运行 `.\gradlew.bat build` 即可。
+
+输出 jar 文件：
 
 - `modern/forge/build/libs/cubichunks_remake-26.3-2026.12.13.jar`
 - `modern/fabric/build/libs/cubichunks_remake-fabric-26.3-2026.12.13.jar`
 - `modern-26.4/forge/build/libs/cubichunks_remake-26.4-2026.12.13.jar`
 - `modern-26.4/fabric/build/libs/cubichunks_remake-fabric-26.4-2026.12.13.jar`
 
-## Credits
+## 贡献者 / 致谢
 
-- **JavierC** — Re:Make author and maintainer.
-- **OpenCubicChunks** (Barteks2x, Robinton and contributors) — original CubicChunks concept and
-  inspiration. This project would not exist without their work.
-- **Gemini** — AI-assisted development, code contributions and optimization work.
-- **Doubao (豆包)** — AI-assisted development, performance optimization and modding tooling support.
-  See [CREDITS.md](CREDITS.md) for details.
+- **JavierC** —— Re:Make 原作者与维护者。
+- **OpenCubicChunks**（Barteks2x、Robinton 及各位贡献者）—— CubicChunks 最初的创意与灵感来源。
+  没有他们的工作就没有这个项目。
+- **Gemini** —— AI 辅助开发，代码贡献与优化工作。
+- **Doubao（豆包）** —— AI 辅助开发、性能优化与模组开发工具链支持。详见 [CREDITS.md](CREDITS.md)。
 
-## License
+## 许可证
 
-Released under the **WTFPL-BABE PUBLIC LICENSE** — see [LICENSE](LICENSE). Do what the fuck you want
-to, babe; credits are appreciated.
+基于 **WTFPL-BABE PUBLIC LICENSE** 发布 —— 详见 [LICENSE](LICENSE)。想怎么用就怎么用；注明来源与致谢更佳。
 
 ---
 
-**Enjoying the infinite underground?** [Buy me a coffee on Ko-fi](https://ko-fi.com/javiercplus) ☕
+**喜欢这片无限延伸的地下世界吗？** [在 Ko-fi 上请作者喝杯咖啡](https://ko-fi.com/javiercplus) ☕
