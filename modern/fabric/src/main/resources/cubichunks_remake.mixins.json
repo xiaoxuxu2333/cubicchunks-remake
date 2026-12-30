@@ -18,6 +18,7 @@
     "core.common.server.network.MixinServerGamePacketListenerImpl",
     "core.common.world.level.MixinLevel",
     "core.common.world.level.chunk.MixinLevelChunk",
+    "core.common.world.level.chunk.storage.MixinSerializableChunkData",
     "core.common.world.level.portal.MixinPortalShape",
     "core.common.world.entity.MixinEntity",
     "core.common.world.entity.MixinLivingEntity",
