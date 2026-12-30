@@ -89,6 +89,9 @@ Output jars:
 - **JavierC** — Re:Make author and maintainer.
 - **OpenCubicChunks** (Barteks2x, Robinton and contributors) — original CubicChunks concept and
   inspiration. This project would not exist without their work.
+- **Gemini** — AI-assisted development, code contributions and optimization work.
+- **Doubao (豆包)** — AI-assisted development, performance optimization and modding tooling support.
+  See [CREDITS.md](CREDITS.md) for details.
 
 ## License
 

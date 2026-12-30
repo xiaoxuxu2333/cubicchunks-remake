@@ -18,6 +18,12 @@ CubicChunks Re:Make is inspired by and built upon the ideas of the **OpenCubicCh
 Their work pioneered infinite vertical worlds in Minecraft. This project is an independent
 re-implementation for Minecraft 26.3 / Java 25, focused on the vanilla renderer.
 
+## AI Contributors
+
+- **Gemini** (Google) — AI-assisted development, code contributions and optimization work.
+- **Doubao (豆包)** (ByteDance) — AI-assisted development: Minecraft modding skill setup,
+  cube terrain and underground noise generation performance optimization, and equivalence testing.
+
 ## Thanks
 
 - The Minecraft modding community, and the Forge and Fabric teams for their toolchains.
