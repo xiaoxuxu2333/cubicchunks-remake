@@ -1,0 +1,7 @@
+accessWidener v2 official
+
+accessible class net/minecraft/client/renderer/chunk/SectionCopy
+accessible method net/minecraft/client/renderer/chunk/SectionCopy <init> (Lnet/minecraft/world/level/chunk/LevelChunk;I)V
+accessible method net/minecraft/client/renderer/chunk/RenderSectionRegion <init> (Lnet/minecraft/client/multiplayer/ClientLevel;III[Lnet/minecraft/client/renderer/chunk/SectionCopy;)V
+accessible field net/minecraft/client/renderer/LevelRenderer viewArea Lnet/minecraft/client/renderer/ViewArea;
+accessible method net/minecraft/client/Minecraft getRunningThread ()Ljava/lang/Thread;
